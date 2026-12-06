@@ -1,0 +1,118 @@
+---
+import Base from '../../layouts/Base.astro';
+import { projects, profile } from '../../data/site';
+
+export function getStaticPaths() {
+  return projects.map((p, i) => ({ params: { slug: p.slug }, props: { p, next: projects[(i + 1) % projects.length], idx: i } }));
+}
+const { p, next, idx } = Astro.props;
+const b = import.meta.env.BASE_URL;
+const img = (f: string) => `${b}images/${f}`;
+---
+<Base title={`${p.title} — ${p.org} | ${profile.name}`} description={p.summary}>
+  <article class="cs">
+    <header class="cs-hero wrap">
+      <a href={`${b}#work`} class="back" data-magnetic>← All work</a>
+      <p class="eyebrow" data-reveal>{p.category} · {String(idx + 1).padStart(2, '0')}/{projects.length}</p>
+      <h1 class="h-lg" data-split>{p.title}</h1>
+      <div class="cs-meta" data-reveal>
+        <div><small class="muted">Organisation</small><strong>{p.org}</strong></div>
+        <div><small class="muted">Role</small><strong>{p.role}</strong></div>
+        <div><small class="muted">Year</small><strong>{p.year}</strong></div>
+        <div><small class="muted">Tools</small><strong>{p.tools.join(', ')}</strong></div>
+      </div>
+    </header>
+
+    <div class="cs-cover wrap">
+      <div class="cover-in" data-img-reveal><img src={img(p.images[0])} alt={p.title} data-parallax="6" /></div>
+    </div>
+
+    <section class="wrap cs-grid">
+      <div>
+        <p class="eyebrow" data-reveal>Overview</p>
+        <p class="h-md" data-scrub-text>{p.summary}</p>
+      </div>
+      <div class="cs-cols">
+        <div data-reveal>
+          <h2>The challenge</h2>
+          <p class="muted">{p.challenge}</p>
+        </div>
+        <div data-reveal>
+          <h2>My approach</h2>
+          <ol>{p.approach.map((a) => <li>{a}</li>)}</ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="cs-impact dark">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Impact</p>
+        <div class="imp-grid">
+          {p.outcome.map((o, i) => (
+            <div class="imp" data-reveal data-delay={i * 0.1}><span>{o.value}</span><p class="muted">{o.label}</p></div>
+          ))}
+        </div>
+        {p.links && (
+          <div class="cs-links" data-reveal>
+            {p.links.map((l) => <a href={l.href} target="_blank" rel="noopener" class="btn solid" data-magnetic>{l.label} <span class="arrow">↗</span></a>)}
+          </div>
+        )}
+      </div>
+    </section>
+
+    {p.images.length > 1 && (
+      <section class="wrap gallery">
+        {p.images.slice(1).map((im) => (
+          <figure data-img-reveal><img src={img(im)} alt={`${p.title} — detail`} loading="lazy" /></figure>
+        ))}
+      </section>
+    )}
+
+    <a href={`${b}work/${next.slug}/`} class="next" data-cursor="Next">
+      <div class="wrap">
+        <small class="muted">Next project</small>
+        <span class="h-lg">{next.title}</span>
+        <img src={img(next.images[0])} alt="" loading="lazy" />
+      </div>
+    </a>
+  </article>
+</Base>
+
+<style>
+  .cs-hero { padding-top: 150px; padding-bottom: 50px; display: flex; flex-direction: column; gap: 22px; }
+  .back { align-self: flex-start; font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line); }
+  .cs-hero h1 { max-width: 16ch; }
+  .cs-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding-top: 26px; border-top: 1px solid var(--line); margin-top: 20px; }
+  .cs-meta div { display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+  .cover-in { border-radius: 28px; overflow: hidden; aspect-ratio: 16/9; background: var(--paper-2); }
+  .cover-in img { width: 100%; height: 115%; object-fit: cover; object-position: top; }
+  .cs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 100px); padding-top: clamp(80px, 10vw, 140px); padding-bottom: clamp(80px, 10vw, 140px); }
+  .cs-grid .h-md { margin-top: 18px; }
+  .cs-cols { display: grid; gap: 40px; }
+  .cs-cols h2 { font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px; }
+  .cs-cols ol { margin: 0; padding-left: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; }
+  .cs-cols li { counter-increment: s; display: grid; grid-template-columns: 40px 1fr; color: var(--muted); }
+  .cs-cols li::before { content: '0' counter(s); color: var(--blue); font-weight: 700; font-size: 14px; padding-top: 3px; }
+  .cs-impact { padding: clamp(80px, 10vw, 130px) 0; }
+  .imp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 30px; margin-top: 30px; }
+  .imp span { font-size: clamp(48px, 7vw, 100px); font-weight: 700; letter-spacing: -0.05em; color: var(--blue-2); line-height: 1; }
+  .imp p { margin: 10px 0 0; }
+  .cs-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 50px; }
+  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-top: clamp(60px, 8vw, 110px); padding-bottom: clamp(60px, 8vw, 110px); }
+  .gallery figure { margin: 0; border-radius: var(--radius); overflow: hidden; background: var(--paper-2); }
+  .gallery figure:only-child { grid-column: span 2; }
+  .gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
+  .gallery figure:hover img { transform: scale(1.04); }
+  .next { display: block; padding: clamp(80px, 10vw, 130px) 0; border-top: 1px solid var(--line); position: relative; overflow: hidden; }
+  .next .wrap { display: flex; flex-direction: column; gap: 12px; position: relative; }
+  .next .h-lg { transition: color .5s, transform .6s var(--ease); max-width: 18ch; }
+  .next:hover .h-lg { color: var(--blue); transform: translateX(20px); }
+  .next img { position: absolute; right: var(--pad); top: 50%; width: 280px; aspect-ratio: 4/3; object-fit: cover; border-radius: 16px; transform: translateY(-50%) rotate(6deg) scale(.8); opacity: 0; transition: all .7s var(--ease); }
+  .next:hover img { opacity: 1; transform: translateY(-50%) rotate(-3deg) scale(1); }
+  @media (max-width: 900px) {
+    .cs-meta { grid-template-columns: 1fr 1fr; }
+    .cs-grid, .gallery { grid-template-columns: 1fr; }
+    .gallery figure:only-child { grid-column: auto; }
+    .next img { display: none; }
+  }
+</style>

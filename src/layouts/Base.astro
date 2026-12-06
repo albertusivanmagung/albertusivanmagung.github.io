@@ -1,0 +1,62 @@
+---
+import '../styles/global.css';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { profile } from '../data/site';
+
+interface Props { title?: string; description?: string; preloader?: boolean }
+const { title = `${profile.name} — Product & Business Portfolio`, description = profile.intro, preloader = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0a1230" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={`${Astro.site}images/profile.webp`} />
+    <link rel="icon" href={`data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%232f5bff'/><text x='50%' y='58%' text-anchor='middle' font-family='Georgia' font-style='italic' font-size='36' fill='white'>A</text></svg>`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script is:inline>document.documentElement.classList.remove('no-js');</script>
+  </head>
+  <body data-base={base}>
+    {preloader && (
+      <div class="preloader" id="preloader" aria-hidden="true">
+        <div class="pl-inner">
+          <div class="pl-words"><span>Research.</span><span>Build.</span><span>Launch.</span><span class="serif">Hello.</span></div>
+          <div class="pl-count"><span id="pl-num">0</span>%</div>
+        </div>
+        <div class="pl-bar"><i id="pl-bar"></i></div>
+      </div>
+    )}
+    <div class="curtain" id="curtain" aria-hidden="true"><div class="panel b"></div><div class="panel"></div></div>
+    <div class="progress" id="progress"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="cursor" id="cursor"><span id="cursor-label">View</span></div>
+    <div class="cursor-dot" id="cursor-dot"></div>
+    <Nav />
+    <main id="main"><slot /></main>
+    <Footer />
+    <script>
+      import { boot } from '../scripts/main';
+      boot();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .preloader { position: fixed; inset: 0; z-index: 9900; background: var(--ink); color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: var(--pad); }
+  .pl-inner { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+  .pl-words { position: relative; height: 1.1em; font-size: clamp(36px, 6vw, 80px); font-weight: 700; letter-spacing: -0.04em; overflow: hidden; flex: 1; }
+  .pl-words span { position: absolute; left: 0; top: 0; transform: translateY(110%); }
+  .pl-words .serif { color: var(--blue-2); }
+  .pl-count { font-size: clamp(60px, 12vw, 180px); font-weight: 700; letter-spacing: -0.06em; line-height: 0.8; font-variant-numeric: tabular-nums; }
+  .pl-bar { height: 2px; background: rgba(255,255,255,0.12); margin-top: 28px; }
+  .pl-bar i { display: block; height: 100%; width: 100%; background: var(--blue); transform-origin: 0 50%; transform: scaleX(0); }
+</style>

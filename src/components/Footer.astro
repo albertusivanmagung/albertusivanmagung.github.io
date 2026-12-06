@@ -1,0 +1,16 @@
+---
+import { profile } from '../data/site';
+const year = new Date().getFullYear();
+---
+<footer class="footer dark">
+  <div class="wrap foot-in">
+    <span>© {year} {profile.name}</span>
+    <span class="muted">Designed & built with Astro + GSAP</span>
+    <button class="to-top" id="to-top" data-magnetic>Back to top ↑</button>
+  </div>
+</footer>
+<style>
+  .footer { padding: 28px 0; font-size: 14px; border-top: 1px solid var(--line-dark); }
+  .foot-in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+  .to-top { font-weight: 600; }
+</style>
