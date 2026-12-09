@@ -1,0 +1,201 @@
+---
+import Base from '../../layouts/Base.astro';
+import { bbca } from '../../data/research';
+const b = import.meta.env.BASE_URL;
+const rp = (n: number) => 'Rp' + n.toLocaleString('en-US');
+const max = 10000;
+let run = 0;
+const bridge = bbca.alpha.bridge.map((s) => {
+  let start = 0, end = 0;
+  if (s.kind === 'base') { start = 0; end = s.value; run = s.value; }
+  else if (s.kind === 'delta') { start = run; end = run + s.value; run = end; }
+  else { start = 0; end = s.value; }
+  const lo = Math.min(start, end), hi = Math.max(start, end);
+  return { ...s, left: (lo / max) * 100, width: ((hi - lo) / max) * 100 };
+});
+const sMax = 10000;
+---
+<Base title="BBCA valuation case study — Albertus Ivan Magung" description="DCF of Bank Central Asia, benchmarked against Alpha Spread and reconciled with BRI Danareksa and Kiwoom sell-side targets.">
+  <article class="rs">
+    <header class="wrap rs-hero">
+      <a href={`${b}#research`} class="back" data-magnetic>← Investment research</a>
+      <p class="eyebrow" data-reveal>Case study · Equity valuation</p>
+      <h1 class="h-lg" data-split>Valuing <span class="serif">BBCA</span> — and stress-testing my own model</h1>
+      <p class="lead muted" data-reveal>I built a DCF for Bank Central Asia, then checked it against two very different benchmarks: another DCF (Alpha Spread) and two sell-side target prices (BRI Danareksa, Kiwoom). The goal was not to be right — it was to understand exactly <em>why</em> the numbers differ.</p>
+      <div class="kpis" data-reveal>
+        <div><small class="muted">Market price (24 Nov)</small><strong>{rp(bbca.price)}</strong></div>
+        <div><small class="muted">Standalone DCF (Excel)</small><strong>{rp(bbca.baseDcf)}</strong></div>
+        <div><small class="muted">Bank-template DCF</small><strong>{rp(bbca.bankDcf)}</strong></div>
+        <div><small class="muted">Cost of equity</small><strong>{bbca.coe}%</strong></div>
+      </div>
+      <div class="dl" data-reveal>
+        <a href={`${b}files/dcf/BBCA-DCF.xlsx`} download class="btn solid" data-magnetic>Download BBCA DCF model (.xlsx) <span class="arrow">↓</span></a>
+      </div>
+    </header>
+
+    <!-- 1. The model -->
+    <section class="wrap rs-sec">
+      <div class="num">01</div>
+      <div>
+        <h2 class="h-md" data-reveal>The model</h2>
+        <p class="muted" data-reveal>A 5-year (2026–2030) DCF with a Gordon-growth terminal value. Because customer deposits are a bank’s raw material, not debt, the model discounts <strong>cash flow to equity</strong> — net income minus the equity a growing bank must retain — at the cost of equity.</p>
+        <ul class="facts" data-reveal>
+          <li><span>Cost of equity</span><b>11.58%</b><small>10Y SBN 7.64% − default spread 1.62% + β 0.83 × ERP 6.69% (Damodaran)</small></li>
+          <li><span>Beta</span><b>0.83</b><small>5-year weekly regression vs IHSG, Blume-adjusted</small></li>
+          <li><span>Terminal growth</span><b>3%</b><small>Terminal value = 72% of total value</small></li>
+          <li><span>Sensitivity range</span><b>Rp3,658 – 7,425</b><small>WACC × TGR grid</small></li>
+        </ul>
+        <p class="note muted" data-reveal>The downloadable Excel (26 Nov) gives {rp(bbca.baseDcf)}. In the comparisons below I use {rp(bbca.bankDcf)}, the same model after Convictio’s bank-specific adjustments (dividend timing, equity-growth cap), so both benchmarks are compared like-for-like.</p>
+      </div>
+    </section>
+
+    <!-- 2. Alpha Spread -->
+    <section class="rs-band dark">
+      <div class="wrap rs-sec">
+        <div class="num">02</div>
+        <div>
+          <p class="eyebrow">DCF vs DCF</p>
+          <h2 class="h-md" data-reveal>Convictio vs Alpha Spread</h2>
+          <p class="muted" data-reveal>Alpha Spread’s base case values BBCA at {rp(bbca.alpha.value)}, 71% above my DCF. I rebuilt their model from its yearly figures ({rp(bbca.alpha.rebuilt)}, matching to rounding), then swapped each assumption one at a time — averaged over all 120 orderings so the attribution doesn’t depend on sequence.</p>
+
+          <div class="bridge" data-reveal aria-label="Waterfall from Convictio DCF to Alpha Spread DCF">
+            {bridge.map((s) => (
+              <div class={`br-row ${s.kind}${s.value < 0 ? ' neg' : ''}`}>
+                <span class="br-label">{s.label}</span>
+                <span class="br-track"><i style={`left:${s.left}%;width:${Math.max(s.width, 0.6)}%`}></i></span>
+                <span class="br-val">{s.kind === 'delta' ? (s.value > 0 ? '+' : '−') + Math.abs(s.value).toLocaleString('en-US') : rp(s.value)}</span>
+              </div>
+            ))}
+          </div>
+
+          <div class="tbl-wrap" data-reveal>
+            <table>
+              <thead><tr><th>Assumption</th><th>Convictio</th><th>Alpha Spread</th></tr></thead>
+              <tbody>{bbca.alpha.rows.map((r) => <tr><td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td></tr>)}</tbody>
+            </table>
+          </div>
+
+          <div class="verdicts">
+            {bbca.alpha.verdict.map((v) => <div class="vd" data-reveal><b>{v.who}</b><p class="muted">{v.what}</p></div>)}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Sell-side -->
+    <section class="wrap rs-sec">
+      <div class="num">03</div>
+      <div>
+        <p class="eyebrow">Reconciliation</p>
+        <h2 class="h-md" data-reveal>Reconciling intrinsic value with sell-side targets</h2>
+        <p class="muted" data-reveal>BRI Danareksa and Kiwoom don’t use a DCF: they publish <strong>12-month target prices</strong> based on P/BV and dividend discount models. So this is not DCF-vs-DCF — it’s a check of whether my model and theirs disagree on the business, or only on the inputs.</p>
+
+        <div class="tbl-wrap light" data-reveal>
+          <table>
+            <thead><tr><th>Source</th><th>Method</th><th>Value</th><th>Cost of equity</th><th>Long-term g</th></tr></thead>
+            <tbody>
+              {bbca.sellSide.rows.map((r) => (
+                <tr><td><b>{r.src}</b><small class="muted">{r.date}</small></td><td>{r.method}</td><td class="v">{rp(r.value)}</td><td>{r.coe}</td><td>{r.g}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="cap muted">Sell-side figures are target prices; Convictio figures are fair value at the valuation date. Both are anchored on 2026 book value.</p>
+        </div>
+
+        <h3 class="sub" data-reveal>Same engine, their assumptions</h3>
+        <div class="stress" data-reveal>
+          {bbca.sellSide.stress.map((s, i) => (
+            <div class="st-row">
+              <span>{s.label}</span>
+              <span class="st-track"><i style={`width:${(s.value / sMax) * 100}%`} class={i > 2 ? 'hi' : ''}></i></span>
+              <b>{rp(s.value)}</b>
+            </div>
+          ))}
+        </div>
+
+        <ol class="findings">
+          {bbca.sellSide.findings.map((f) => <li data-reveal>{f}</li>)}
+        </ol>
+      </div>
+    </section>
+
+    <!-- 4. Takeaway -->
+    <section class="rs-band blue">
+      <div class="wrap rs-take">
+        <p class="eyebrow">What I took away</p>
+        <p class="h-md" data-scrub-text>Valuation disagreements are rarely about the spreadsheet. They live in two or three inputs — cost of equity, growth runway, and how much profit a bank can really pay out. Making those inputs visible is more useful to an investor than a single “fair value”.</p>
+      </div>
+    </section>
+
+    <p class="wrap disclaimer muted">Sources: Convictio DCF model (valuation date 26 Nov 2026), Alpha Spread BBCA base case, BRI Danareksa Sekuritas (28 Oct 2026) and Kiwoom Sekuritas (12 Aug 2026) research reports — target prices and methods only. Educational analysis, not investment advice.</p>
+  </article>
+</Base>
+
+<style>
+  .rs-hero { padding-top: 150px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 22px; }
+  .rs-hero h1 { max-width: 18ch; }
+  .rs-hero .lead { max-width: 760px; margin: 0; }
+  .back { align-self: flex-start; font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 10px; }
+  .kpis div { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; }
+  .kpis strong { font-size: clamp(22px, 2.4vw, 32px); letter-spacing: -0.03em; color: var(--blue); }
+  .rs-sec { display: grid; grid-template-columns: 90px 1fr; gap: 20px; padding-top: clamp(70px, 9vw, 120px); padding-bottom: clamp(70px, 9vw, 120px); }
+  .rs-sec > div:last-child { min-width: 0; }
+  .num { font-size: 14px; font-weight: 700; color: var(--blue); padding-top: 10px; }
+  .dark .num { color: var(--blue-2); }
+  .rs-sec h2 { margin: 10px 0 16px; }
+  .rs-sec p { max-width: 760px; }
+  .facts { list-style: none; padding: 0; margin: 30px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .facts li { border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 4px; background: #fff; }
+  .facts span { font-size: 13px; color: var(--muted); } .facts b { font-size: 22px; letter-spacing: -0.02em; } .facts small { color: var(--muted); font-size: 13px; }
+  .note { font-size: 14px; border-left: 2px solid var(--blue); padding-left: 14px; }
+  .rs-band.dark { background: var(--ink); }
+  .rs-band.blue { background: var(--blue); color: #fff; padding: clamp(80px, 10vw, 130px) 0; }
+  .rs-band.blue .eyebrow { color: #fff; }
+  .rs-take .h-md { margin-top: 20px; max-width: 24ch; }
+
+  .bridge { margin: 40px 0; display: grid; gap: 10px; }
+  .br-row { display: grid; grid-template-columns: 220px 1fr 90px; gap: 14px; align-items: center; font-size: 14px; }
+  .br-track { position: relative; height: 26px; background: rgba(255,255,255,.04); border-radius: 6px; }
+  .br-track i { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--blue-2); }
+  .br-row.base i, .br-row.total i { background: #fff; }
+  .br-row.neg i { background: #f87171; }
+  .br-val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .br-row.base, .br-row.total { font-weight: 700; }
+
+  .tbl-wrap { overflow-x: auto; margin: 30px 0; border-radius: 16px; border: 1px solid var(--line-dark); }
+  .tbl-wrap.light { border-color: var(--line); background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
+  th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line-dark); vertical-align: top; }
+  .light th, .light td { border-color: var(--line); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-dark); font-weight: 600; }
+  .light th { color: var(--muted); }
+  td small { display: block; font-size: 12px; }
+  td.v { font-weight: 700; color: var(--blue); white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  .cap { font-size: 12.5px; padding: 12px 16px; margin: 0; border-top: 1px solid var(--line); }
+  .verdicts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .vd { border: 1px solid var(--line-dark); border-radius: 16px; padding: 20px; background: rgba(255,255,255,.03); }
+  .vd b { color: var(--blue-2); } .vd p { margin: 8px 0 0; font-size: 14.5px; }
+
+  .sub { font-size: 20px; margin: 40px 0 16px; letter-spacing: -0.02em; }
+  .stress { display: grid; gap: 10px; }
+  .st-row { display: grid; grid-template-columns: 260px 1fr 90px; gap: 14px; align-items: center; font-size: 14px; }
+  .st-track { height: 22px; background: var(--paper-2); border-radius: 6px; overflow: hidden; }
+  .st-track i { display: block; height: 100%; background: var(--ink); border-radius: 6px; }
+  .st-track i.hi { background: var(--blue); }
+  .st-row b { text-align: right; font-variant-numeric: tabular-nums; }
+  .findings { margin: 40px 0 0; padding: 0; list-style: none; counter-reset: f; display: grid; gap: 14px; max-width: 820px; }
+  .findings li { counter-increment: f; display: grid; grid-template-columns: 40px 1fr; color: var(--muted); }
+  .findings li::before { content: '0' counter(f); color: var(--blue); font-weight: 700; font-size: 14px; padding-top: 2px; }
+  .disclaimer { font-size: 12.5px; padding-top: 40px; padding-bottom: 60px; }
+  .dl { margin-top: 6px; }
+
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .rs-sec { grid-template-columns: 1fr; gap: 0; }
+    .facts, .verdicts { grid-template-columns: 1fr; }
+    .br-row, .st-row { grid-template-columns: 1fr 80px; }
+    .br-track, .st-track { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>

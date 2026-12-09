@@ -124,7 +124,7 @@ export const projects: Project[] = [
       'Shaped the brand identity, from naming and tone to the visual system.',
     ],
     outcome: [
-      { value: '150+', label: 'IDX companies researched' },
+      { value: '110', label: 'IDX companies with a DCF model' },
       { value: '2', label: 'Products shipped: web app & admin panel' },
       { value: '0→1', label: 'Idea to launched platform' },
     ],
